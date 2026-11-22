@@ -125,6 +125,31 @@ def run_desktop_host_tests():
     assert remote_resp.status_code == 403, f"Expected 403 for remote caller, got {remote_resp.status_code}"
     print("✓ WinGet Upgrade Endpoint security verified: remote callers strictly rejected with HTTP 403 Forbidden")
 
+    # 6e. Verify Webapp Client Isolation: Update modal, overlay & update check are disabled for web
+    from app.main import templates, HTML_PAGE_CACHE
+    HTML_PAGE_CACHE.clear()
+    orig_env = os.environ.pop("HOLY_BIBLE_DESKTOP", None)
+    templates.env.globals["is_desktop"] = False
+    try:
+        web_client = TestClient(fastapi_app, client=("203.0.113.195", 80))
+        web_html_resp = web_client.get("/")
+        assert web_html_resp.status_code == 200
+        web_html = web_html_resp.text
+        assert 'id="app-update-notification-modal"' not in web_html, "Update popup DOM element must NOT be present in webapp HTML"
+        assert 'id="winget-upgrading-overlay"' not in web_html, "WinGet overlay DOM element must NOT be present in webapp HTML"
+        assert 'id="btn-settings-winget"' not in web_html, "WinGet settings button DOM element must NOT be present in webapp HTML"
+
+        # Web client update check must report has_update=False
+        web_update_resp = web_client.get("/api/app/check-update?force=true")
+        assert web_update_resp.status_code == 200
+        web_update_data = web_update_resp.json()
+        assert web_update_data["has_update"] is False, "Web clients must never receive has_update=True"
+        print("✓ Webapp Isolation verified: update popup, overlay & check are 100% eliminated for web clients")
+    finally:
+        if orig_env:
+            os.environ["HOLY_BIBLE_DESKTOP"] = orig_env
+            templates.env.globals["is_desktop"] = True
+
     # 7. Stop server
     server.stop()
     print("✓ Desktop server cleanly stopped")

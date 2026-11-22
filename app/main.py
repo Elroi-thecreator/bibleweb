@@ -892,7 +892,7 @@ _UPDATE_CACHE = {
 
 
 @app.get("/api/app/check-update")
-async def api_check_update(force: bool = Query(False, description="Bypass cached release metadata")):
+async def api_check_update(request: Request, force: bool = Query(False, description="Bypass cached release metadata")):
     """Checks GitHub Releases for new Holy Bible versions (Desktop and Web).
     Caches successful checks for 15 minutes to respect GitHub rate limits.
     """
@@ -926,7 +926,11 @@ async def api_check_update(force: bool = Query(False, description="Bypass cached
                         tokens.append(0)
                     return tuple(tokens[:3])
 
-                has_update = _parse_semver(latest_tag) > _parse_semver(APP_VERSION)
+                is_desktop_server = bool(os.getenv("HOLY_BIBLE_DESKTOP") == "1" or getattr(sys, "frozen", False))
+                client_param = request.query_params.get("client")
+                is_desktop_client = is_desktop_server or (client_param == "desktop")
+
+                has_update = is_desktop_client and (_parse_semver(latest_tag) > _parse_semver(APP_VERSION))
                 download_url = None
                 for asset in rel.get("assets", []):
                     if asset.get("name") == "HolyBible-Portable.exe":
@@ -1392,7 +1396,8 @@ def get_canon_context(canon: str = "protestant", catholic_version: str = "thiruv
 async def landing_page(request: Request, canon: str = Query(None), catholic_version: str = Query(None)):
     active_canon = resolve_canon(request, canon)
     active_catholic_ver = resolve_catholic_version(request, catholic_version)
-    cache_key = f"landing:{active_canon}:{active_catholic_ver}"
+    is_desktop_mode = "desktop" if bool(os.getenv("HOLY_BIBLE_DESKTOP") == "1" or getattr(sys, "frozen", False)) else "web"
+    cache_key = f"landing:{active_canon}:{active_catholic_ver}:{is_desktop_mode}"
     cached_resp = HTML_PAGE_CACHE.get_response(
         cache_key,
         request,

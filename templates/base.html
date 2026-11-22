@@ -505,6 +505,7 @@
                     <span id="settings-update-status" class="text-[10px] text-stone-400 font-medium font-mono">v{{ app_version }}</span>
                 </div>
 
+                {% if is_desktop %}
                 <!-- Desktop-Only Update Controls (Strictly hidden on WebApp) -->
                 <div class="desktop-only-update space-y-2 pt-2 hidden">
                     <!-- Auto update checkbox toggle -->
@@ -527,6 +528,7 @@
                     <div id="settings-update-banner" class="hidden mt-2 p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5">
                     </div>
                 </div>
+                {% endif %}
             </div>
 
             <!-- Bottom Actions -->
@@ -568,6 +570,7 @@
         </div>
     </div>
 
+    {% if is_desktop %}
     <!-- Application Update Available Floating Notification (DESKTOP ONLY) -->
     <div id="app-update-notification-modal" class="desktop-only-update hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92vw] bg-white dark:bg-stone-900 border border-amber-500/80 shadow-2xl rounded-2xl p-4 animate-in fade-in slide-in-from-bottom duration-200">
         <div class="flex items-start justify-between gap-3">
@@ -608,6 +611,7 @@
             <span>Opening command prompt & closing application...</span>
         </div>
     </div>
+    {% endif %}
 
     <!-- Host Desktop Execution Indicator -->
     <script>
@@ -937,11 +941,16 @@
         const CURRENT_APP_VERSION = "{{ app_version }}";
 
         function isWindowsDesktopApp() {
+            // Strict Invariant: Public hosted domains are ALWAYS web clients, never the desktop app
+            const hostname = window.location.hostname;
+            if (hostname !== '127.0.0.1' && hostname !== 'localhost' && hostname !== '::1') {
+                return false;
+            }
             // 1. Injected by backend when running inside desktop host / PyInstaller frozen binary
             if (window.IS_DESKTOP_HOST === true) return true;
             // 2. Running inside Microsoft Edge WebView2 (PyWebView host)
             if (typeof window.pywebview !== 'undefined') return true;
-            // 3. Desktop query parameter or session flag
+            // 3. Desktop query parameter or session flag (only valid on loopback)
             if (new URLSearchParams(window.location.search).get('client') === 'desktop') {
                 try { sessionStorage.setItem('holy_bible_desktop_host', '1'); } catch(e) {}
                 return true;
