@@ -116,6 +116,7 @@ def run_desktop_host_tests():
         assert "btn-settings-winget" in landing_html, "btn-settings-winget missing"
         assert "update-modal-winget-btn" in landing_html, "update-modal-winget-btn missing"
         assert "IS_DESKTOP_HOST" in landing_html, "IS_DESKTOP_HOST missing"
+        assert 'id="app-update-notification-modal" class="hidden ' in landing_html, "Update modal must start hidden and NOT carry desktop-only-update class"
         print("✓ WinGet Desktop UI overlay, desktop-only guards, buttons, and triggerWinGetUpgrade verified in landing page HTML")
 
     # 6d. Verify Remote access to /api/app/winget-upgrade is rejected (HTTP 403)

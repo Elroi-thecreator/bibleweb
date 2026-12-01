@@ -922,9 +922,9 @@ async def api_check_update(request: Request, force: bool = Query(False, descript
                             tokens.append(int(t))
                         except ValueError:
                             tokens.append(0)
-                    while len(tokens) < 3:
+                    while len(tokens) < 4:
                         tokens.append(0)
-                    return tuple(tokens[:3])
+                    return tuple(tokens[:4])
 
                 is_desktop_server = bool(os.getenv("HOLY_BIBLE_DESKTOP") == "1" or getattr(sys, "frozen", False))
                 client_param = request.query_params.get("client")
